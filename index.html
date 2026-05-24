@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rename</title>
+  <style>
+    :root {
+      --black: #080808;
+      --ink: #111111;
+      --white: #f5f5f0;
+      --gray: #777777;
+      --soft-gray: #c9c9c3;
+      --red: #d71920;
+      --dark-red: #840d12;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--black);
+      color: var(--white);
+      font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+      letter-spacing: 0;
+    }
+
+    body {
+      display: grid;
+      place-items: stretch;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    /* Overall stage */
+    .artwork {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      min-height: 560px;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 42px 42px,
+        linear-gradient(rgba(255, 255, 255, 0.026) 1px, transparent 1px) 0 0 / 42px 42px,
+        radial-gradient(circle at 50% 56%, rgba(255, 255, 255, 0.08), transparent 42%),
+        var(--black);
+    }
+
+    .artwork::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.035) 0,
+          rgba(255, 255, 255, 0.035) 1px,
+          transparent 1px,
+          transparent 5px
+        );
+      mix-blend-mode: screen;
+      opacity: 0.18;
+    }
+
+    .artwork::after {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(114deg, transparent 0 48%, rgba(215, 25, 32, 0.09) 48% 52%, transparent 52%),
+        linear-gradient(246deg, transparent 0 46%, rgba(255, 255, 255, 0.06) 46% 49%, transparent 49%);
+      transform: rotate(-2deg);
+    }
+
+    .reset {
+      position: absolute;
+      top: clamp(18px, 3vw, 34px);
+      right: clamp(18px, 3vw, 36px);
+      z-index: 8;
+      display: inline-grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      border: 2px solid rgba(245, 245, 240, 0.75);
+      border-radius: 50%;
+      background: rgba(8, 8, 8, 0.6);
+      color: var(--white);
+      cursor: pointer;
+      transition: transform 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    .reset:hover,
+    .reset:focus-visible {
+      color: var(--red);
+      border-color: var(--red);
+      transform: rotate(-28deg) scale(1.05);
+      outline: none;
+    }
+
+    .reset svg {
+      width: 26px;
+      height: 26px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.7;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+    }
+
+    /* Human figure field */
+    .figure-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      transition: filter 650ms ease, opacity 650ms ease;
+    }
+
+    .figure {
+      --x: 50%;
+      --y: 50%;
+      --s: 1;
+      --tilt: 0deg;
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: calc(82px * var(--s));
+      height: calc(152px * var(--s));
+      padding: 0;
+      border: 0;
+      background: transparent;
+      transform: translate(-50%, -50%) rotate(var(--tilt));
+      cursor: pointer;
+      opacity: 0.78;
+      transition: opacity 350ms ease, transform 350ms ease;
+    }
+
+    .figure:hover,
+    .figure:focus-visible,
+    .figure.renamed {
+      opacity: 1;
+    }
+
+    .figure:focus-visible {
+      outline: 2px solid var(--white);
+      outline-offset: 16px;
+    }
+
+    .person-shape {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .hair,
+    .ear,
+    .neck,
+    .arm,
+    .face-line {
+      position: absolute;
+      pointer-events: none;
+      transition: opacity 520ms ease, background 520ms ease, border-color 520ms ease, transform 520ms ease;
+    }
+
+    .hair {
+      z-index: 1;
+      top: -2px;
+      left: 50%;
+      width: 66%;
+      height: 36%;
+      border-radius: 50% 50% 36% 38%;
+      background: linear-gradient(135deg, #050505, #181818);
+      transform: translateX(-50%);
+      box-shadow: inset -10px 2px 0 rgba(245, 245, 240, 0.05);
+    }
+
+    .ear {
+      z-index: 1;
+      top: 28px;
+      width: 13%;
+      aspect-ratio: 0.7;
+      border: 2px solid rgba(245, 245, 240, 0.18);
+      border-radius: 50%;
+      background: #111111;
+      opacity: 0.35;
+    }
+
+    .ear-left {
+      left: 18%;
+    }
+
+    .ear-right {
+      right: 18%;
+    }
+
+    .head {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 52%;
+      aspect-ratio: 1;
+      z-index: 2;
+      border: 3px solid rgba(245, 245, 240, 0.28);
+      border-radius: 48% 52% 47% 53%;
+      transform: translateX(-50%);
+      overflow: hidden;
+      background: linear-gradient(135deg, #050505, #1a1a1a 62%, #0a0a0a);
+      box-shadow: inset 8px -7px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 520ms ease, background 520ms ease, box-shadow 520ms ease, border-radius 520ms ease;
+    }
+
+    .eye {
+      position: absolute;
+      top: 40%;
+      width: 13%;
+      height: 7%;
+      border-radius: 999px;
+      background: var(--red);
+      box-shadow: 0 0 12px rgba(215, 25, 32, 0.9);
+      transition: background 520ms ease, box-shadow 520ms ease, height 520ms ease, transform 520ms ease;
+    }
+
+    .eye-left {
+      left: 29%;
+    }
+
+    .eye-right {
+      right: 29%;
+    }
+
+    .nose {
+      position: absolute;
+      top: 46%;
+      left: 51%;
+      width: 12%;
+      height: 24%;
+      border-left: 2px solid transparent;
+      border-bottom: 2px solid transparent;
+      transform: translateX(-50%) skewX(-10deg);
+      opacity: 0;
+      transition: opacity 520ms ease, border-color 520ms ease;
+    }
+
+    .mouth {
+      position: absolute;
+      left: 50%;
+      bottom: 21%;
+      width: 34%;
+      height: 12%;
+      border-bottom: 2px solid transparent;
+      border-radius: 0 0 999px 999px;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 520ms ease, border-color 520ms ease, transform 520ms ease;
+    }
+
+    .neck {
+      z-index: 1;
+      top: 46px;
+      left: 50%;
+      width: 24%;
+      height: 28%;
+      border: 2px solid rgba(245, 245, 240, 0.18);
+      background: #111111;
+      transform: translateX(-50%);
+    }
+
+    .body {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 84%;
+      height: 64%;
+      z-index: 1;
+      border: 3px solid rgba(245, 245, 240, 0.34);
+      border-radius: 38% 38% 7px 7px;
+      transform: translateX(-50%);
+      background:
+        linear-gradient(90deg, rgba(12, 12, 12, 0.96), rgba(49, 49, 47, 0.88)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(8, 8, 8, 0.2) 8px 10px);
+      box-shadow: inset 12px 0 0 rgba(245, 245, 240, 0.04);
+      transition: border-color 520ms ease, background 520ms ease, box-shadow 520ms ease, border-radius 520ms ease;
+    }
+
+    .arm {
+      z-index: 0;
+      bottom: 8%;
+      width: 23%;
+      height: 49%;
+      border: 3px solid rgba(245, 245, 240, 0.22);
+      background: linear-gradient(#101010, #2e2e2c);
+      opacity: 0.7;
+    }
+
+    .arm-left {
+      left: 2%;
+      border-radius: 999px 0 0 999px;
+      transform: rotate(10deg);
+    }
+
+    .arm-right {
+      right: 2%;
+      border-radius: 0 999px 999px 0;
+      transform: rotate(-10deg);
+    }
+
+    .figure:nth-child(3n) .head {
+      border-radius: 42% 58% 50% 44%;
+    }
+
+    .figure:nth-child(4n) .body {
+      border-radius: 8px 8px 46% 46%;
+    }
+
+    .figure:nth-child(2n) .hair {
+      top: 1px;
+      width: 74%;
+      height: 48%;
+      border-radius: 50% 50% 18% 18%;
+    }
+
+    .figure:nth-child(3n) .hair {
+      width: 78%;
+      height: 31%;
+      border-radius: 52% 48% 12% 42%;
+      transform: translateX(-50%) rotate(-5deg);
+    }
+
+    .figure:nth-child(5n) .hair {
+      top: -7px;
+      width: 58%;
+      height: 30%;
+      border-radius: 50%;
+    }
+
+    .figure.renamed .hair {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-8px) scale(0.88);
+    }
+
+    .figure.renamed .ear,
+    .figure.renamed .neck {
+      opacity: 0;
+    }
+
+    .figure.renamed .head {
+      border-color: rgba(245, 245, 240, 0.95);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 38% 42%, rgba(8, 8, 8, 0.9) 0 5%, transparent 6%),
+        radial-gradient(circle at 62% 42%, rgba(8, 8, 8, 0.9) 0 5%, transparent 6%),
+        linear-gradient(rgba(245, 245, 240, 0.72), rgba(120, 120, 116, 0.58));
+      box-shadow: none;
+    }
+
+    .figure.renamed .eye {
+      height: 7%;
+      background: rgba(8, 8, 8, 0.9);
+      box-shadow: none;
+      transform: scaleX(1);
+    }
+
+    .figure.renamed .nose {
+      opacity: 0;
+    }
+
+    .figure.renamed .mouth {
+      opacity: 0;
+    }
+
+    .figure.renamed .body {
+      border-color: rgba(245, 245, 240, 0.95);
+      background:
+        linear-gradient(90deg, rgba(245, 245, 240, 0.5), rgba(92, 92, 88, 0.74)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(8, 8, 8, 0.2) 8px 10px);
+      box-shadow: none;
+    }
+
+    .figure.renamed .arm {
+      opacity: 0;
+    }
+
+    .harm-label,
+    .human-label {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      min-width: calc(92px * var(--s));
+      padding: 0.18em 0.35em 0.15em;
+      transform: translate(-50%, -50%) rotate(calc(var(--tilt) * -1));
+      font-size: calc(19px * var(--s));
+      line-height: 0.95;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .harm-label {
+      z-index: 3;
+      overflow: hidden;
+      background: var(--red);
+      color: var(--black);
+      box-shadow: 0 0 0 2px var(--black), 8px 8px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .harm-label::before,
+    .harm-label::after {
+      content: attr(data-word);
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--black);
+      color: var(--red);
+      opacity: 0;
+      transform: translateX(0);
+    }
+
+    .harm-label::before {
+      clip-path: inset(0 0 52% 0);
+    }
+
+    .harm-label::after {
+      clip-path: inset(48% 0 0 0);
+    }
+
+    .label-text {
+      position: relative;
+      z-index: 2;
+      display: inline-block;
+    }
+
+    .human-label {
+      z-index: 2;
+      color: var(--white);
+      opacity: 0;
+      text-shadow: 2px 0 0 var(--red);
+      transform: translate(-50%, -50%) rotate(calc(var(--tilt) * -1)) scale(0.72);
+      transition: opacity 520ms ease 340ms, transform 520ms cubic-bezier(.16, .84, .28, 1) 340ms;
+    }
+
+    .figure.renamed {
+      transform: translate(-50%, -50%) rotate(var(--tilt)) scale(1.05);
+    }
+
+    .figure.renamed .body,
+    .figure.renamed .head {
+      border-color: rgba(245, 245, 240, 0.95);
+    }
+
+    .figure.renamed .harm-label {
+      animation: labelDismantle 720ms cubic-bezier(.18, .78, .22, 1) forwards;
+    }
+
+    .figure.renamed .harm-label::before {
+      animation: redactionTop 540ms steps(3, end) forwards;
+    }
+
+    .figure.renamed .harm-label::after {
+      animation: redactionBottom 540ms steps(3, end) forwards;
+    }
+
+    .figure.renamed .label-text {
+      animation: textUnmake 580ms steps(4, end) forwards;
+    }
+
+    .figure.renamed .human-label {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(calc(var(--tilt) * -1)) scale(1);
+    }
+
+    .shard {
+      position: absolute;
+      z-index: 7;
+      left: var(--start-x);
+      top: var(--start-y);
+      display: inline-block;
+      color: var(--red);
+      font-size: clamp(0.9rem, 2vw, 1.5rem);
+      line-height: 1;
+      pointer-events: none;
+      text-transform: uppercase;
+      text-shadow: 2px 0 0 rgba(245, 245, 240, 0.25);
+      animation: scatter 800ms cubic-bezier(.14, .8, .2, 1) forwards;
+    }
+
+    .redaction-strip {
+      position: absolute;
+      z-index: 7;
+      left: var(--start-x);
+      top: var(--start-y);
+      width: var(--strip-w);
+      height: var(--strip-h);
+      background: var(--red);
+      box-shadow: inset 0 0 0 1px rgba(8, 8, 8, 0.55);
+      pointer-events: none;
+      transform-origin: center;
+      animation: stripAway 760ms cubic-bezier(.14, .82, .18, 1) forwards;
+    }
+
+    .restored-word {
+      position: absolute;
+      z-index: 3;
+      left: var(--word-x);
+      top: var(--word-y);
+      color: rgba(245, 245, 240, 0.18);
+      font-size: clamp(1rem, 2.2vw, 2rem);
+      line-height: 0.9;
+      text-transform: uppercase;
+      pointer-events: none;
+      transform: translate(-50%, -50%) rotate(var(--word-r));
+      animation: appearWord 1100ms ease forwards;
+    }
+
+    /* Final protest composition */
+    .poster {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .message {
+      width: min(1040px, 92vw);
+      text-align: center;
+      text-transform: uppercase;
+      transform: translateY(3vh);
+    }
+
+    .line {
+      display: block;
+      opacity: var(--reveal, 0);
+      transform: translateY(calc((1 - var(--reveal, 0)) * 26px)) scale(calc(0.96 + var(--reveal, 0) * 0.04));
+      transition: opacity 700ms ease, transform 700ms cubic-bezier(.2, .8, .2, 1), text-shadow 700ms ease;
+    }
+
+    .line-small {
+      color: var(--white);
+      font-size: clamp(2rem, 8vw, 7rem);
+      line-height: 0.78;
+      text-shadow: calc(var(--reveal, 0) * 5px) 0 0 rgba(215, 25, 32, 0.7);
+    }
+
+    .line-human {
+      color: var(--white);
+      font-size: clamp(5.1rem, 20vw, 18rem);
+      line-height: 0.72;
+      text-shadow:
+        calc(var(--reveal, 0) * 9px) 0 0 var(--red),
+        calc(var(--reveal, 0) * -5px) 0 0 rgba(245, 245, 240, 0.24);
+    }
+
+    .line-illegal {
+      color: var(--red);
+      font-size: clamp(3rem, 12vw, 10.6rem);
+      line-height: 0.76;
+      -webkit-text-stroke: 1px rgba(245, 245, 240, 0.35);
+      text-shadow: calc(var(--reveal, 0) * 5px) 0 0 rgba(245, 245, 240, 0.22);
+    }
+
+    .artwork.complete .figure:not(.renamed) {
+      opacity: 0.25;
+    }
+
+    .artwork.message-active .figure-layer {
+      filter: blur(4px);
+      opacity: 0.42;
+    }
+
+    .artwork.complete .message {
+      animation: posterPulse 1800ms ease-in-out infinite alternate;
+    }
+
+    .progress-mark {
+      position: absolute;
+      left: clamp(20px, 3vw, 38px);
+      bottom: clamp(18px, 3vw, 34px);
+      z-index: 6;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tick {
+      width: clamp(22px, 3vw, 40px);
+      height: 5px;
+      background: rgba(245, 245, 240, 0.18);
+      transition: background 240ms ease, transform 240ms ease;
+    }
+
+    .tick.on {
+      background: var(--red);
+      transform: translateY(-2px);
+    }
+
+    @keyframes labelDismantle {
+      0% {
+        opacity: 1;
+        filter: none;
+        transform: translate(-50%, -50%) rotate(calc(var(--tilt) * -1));
+      }
+
+      30% {
+        filter: contrast(1.6);
+        transform: translate(calc(-50% - 2px), calc(-50% + 1px)) rotate(calc(var(--tilt) * -1));
+      }
+
+      62% {
+        opacity: 0.9;
+        filter: contrast(1.9) grayscale(1);
+        transform: translate(calc(-50% + 3px), calc(-50% - 2px)) rotate(calc(var(--tilt) * -1));
+      }
+
+      100% {
+        opacity: 0;
+        filter: contrast(0.5);
+        transform: translate(-50%, calc(-50% - 8px)) rotate(calc(var(--tilt) * -1)) scale(0.78);
+      }
+    }
+
+    @keyframes redactionTop {
+      0% {
+        opacity: 0;
+        transform: translateX(0);
+      }
+
+      18% {
+        opacity: 1;
+        transform: translateX(-5px);
+      }
+
+      60% {
+        opacity: 1;
+        transform: translateX(8px);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateX(-42px);
+      }
+    }
+
+    @keyframes redactionBottom {
+      0% {
+        opacity: 0;
+        transform: translateX(0);
+      }
+
+      22% {
+        opacity: 1;
+        transform: translateX(6px);
+      }
+
+      64% {
+        opacity: 1;
+        transform: translateX(-7px);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateX(44px);
+      }
+    }
+
+    @keyframes textUnmake {
+      0% {
+        opacity: 1;
+        clip-path: inset(0);
+        transform: translate(0, 0);
+      }
+
+      40% {
+        opacity: 1;
+        clip-path: inset(0 0 45% 0);
+        transform: translate(-7px, 1px);
+      }
+
+      70% {
+        opacity: 0.7;
+        clip-path: inset(52% 0 0 0);
+        transform: translate(8px, -1px);
+      }
+
+      100% {
+        opacity: 0;
+        clip-path: inset(48% 48% 48% 48%);
+        transform: translate(0, -8px);
+      }
+    }
+
+    @keyframes scatter {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) rotate(0deg) scale(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(0.55);
+      }
+    }
+
+    @keyframes stripAway {
+      0% {
+        opacity: 0.95;
+        transform: translate(-50%, -50%) rotate(0deg) scaleX(1);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scaleX(0.45);
+      }
+    }
+
+    @keyframes appearWord {
+      0% {
+        opacity: 0;
+        color: rgba(215, 25, 32, 0.8);
+        transform: translate(-50%, -50%) rotate(var(--word-r)) scale(0.6);
+      }
+
+      60% {
+        opacity: 0.9;
+      }
+
+      100% {
+        opacity: 1;
+        color: rgba(245, 245, 240, 0.28);
+        transform: translate(-50%, -50%) rotate(var(--word-r)) scale(1);
+      }
+    }
+
+    @keyframes posterPulse {
+      from {
+        filter: contrast(1);
+      }
+
+      to {
+        filter: contrast(1.22);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .artwork {
+        min-height: 640px;
+      }
+
+      .reset {
+        width: 48px;
+        height: 48px;
+      }
+
+      .figure {
+        width: calc(66px * var(--s));
+        height: calc(124px * var(--s));
+      }
+
+      .harm-label,
+      .human-label {
+        font-size: calc(16px * var(--s));
+      }
+
+      .message {
+        transform: translateY(5vh);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="artwork" id="artwork" aria-label="Interactive digital protest art titled Rename">
+    <button class="reset" id="resetButton" type="button" aria-label="Restart the experience">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 8v6h-6" />
+        <path d="M19 14A7.5 7.5 0 1 1 16.5 6" />
+      </svg>
+    </button>
+
+    <section class="figure-layer" id="figureLayer" aria-label="Labeled human figures"></section>
+    <section class="poster" aria-live="polite" aria-label="Final message">
+      <div class="message" id="message">
+        <span class="line line-small" id="lineNo">No</span>
+        <span class="line line-human" id="lineHuman">Human</span>
+        <span class="line line-small" id="lineIs">Is</span>
+        <span class="line line-illegal" id="lineIllegal">Illegal</span>
+      </div>
+    </section>
+    <div class="progress-mark" id="progressMark" aria-hidden="true"></div>
+  </main>
+
+  <script>
+    // Word banks and staged figure layout.
+    const harmfulLabels = [
+      "SAVAGES",
+      "ILLEGAL",
+      "A-7713",
+      "OTHER",
+      "CRIMINAL",
+      "NUMBER",
+      "ALIEN",
+      "INVADER",
+      "ILLEGAL",
+      "OTHER",
+      "A-7713",
+      "CRIMINAL"
+    ];
+
+    const humanWords = [
+      "HUMAN",
+      "MOTHER",
+      "STUDENT",
+      "WORKER",
+      "NEIGHBOR",
+      "CHILD",
+      "FRIEND",
+      "FAMILY",
+      "VOICE",
+      "HOME",
+      "NAME",
+      "HUMAN"
+    ];
+
+    const figures = [
+      { x: 17, y: 41, s: 1.05, tilt: -4 },
+      { x: 29, y: 63, s: 0.9, tilt: 3 },
+      { x: 41, y: 39, s: 1.12, tilt: 2 },
+      { x: 54, y: 67, s: 0.98, tilt: -3 },
+      { x: 66, y: 38, s: 1, tilt: 5 },
+      { x: 81, y: 59, s: 1.12, tilt: -2 },
+      { x: 10, y: 74, s: 0.78, tilt: 6 },
+      { x: 23, y: 82, s: 0.72, tilt: -3 },
+      { x: 72, y: 79, s: 0.82, tilt: 4 },
+      { x: 88, y: 33, s: 0.78, tilt: -7 },
+      { x: 48, y: 83, s: 0.75, tilt: 2 },
+      { x: 58, y: 25, s: 0.7, tilt: -5 }
+    ];
+
+    const artwork = document.querySelector("#artwork");
+    const figureLayer = document.querySelector("#figureLayer");
+    const resetButton = document.querySelector("#resetButton");
+    const progressMark = document.querySelector("#progressMark");
+    const finalLines = [
+      document.querySelector("#lineNo"),
+      document.querySelector("#lineHuman"),
+      document.querySelector("#lineIs"),
+      document.querySelector("#lineIllegal")
+    ];
+
+    let restoredCount = 0;
+
+    // Build the abstract crowd and progress marks.
+    function buildScene() {
+      figureLayer.innerHTML = "";
+      progressMark.innerHTML = "";
+      restoredCount = 0;
+      artwork.classList.remove("complete", "message-active");
+      updatePoster();
+
+      figures.forEach((person, index) => {
+        const figure = document.createElement("button");
+        figure.className = "figure";
+        figure.type = "button";
+        figure.dataset.index = index;
+        figure.dataset.humanWord = humanWords[index];
+        figure.style.setProperty("--x", `${person.x}%`);
+        figure.style.setProperty("--y", `${person.y}%`);
+        figure.style.setProperty("--s", person.s);
+        figure.style.setProperty("--tilt", `${person.tilt}deg`);
+        figure.setAttribute("aria-label", `${harmfulLabels[index]} label. Rename this person.`);
+
+        figure.innerHTML = `
+          <span class="person-shape" aria-hidden="true">
+            <span class="arm arm-left"></span>
+            <span class="arm arm-right"></span>
+            <span class="hair"></span>
+            <span class="ear ear-left"></span>
+            <span class="ear ear-right"></span>
+            <span class="neck"></span>
+            <span class="head">
+              <span class="eye eye-left"></span>
+              <span class="eye eye-right"></span>
+              <span class="nose"></span>
+              <span class="mouth"></span>
+            </span>
+            <span class="body"></span>
+          </span>
+          <span class="harm-label" data-word="${harmfulLabels[index]}">
+            <span class="label-text">${harmfulLabels[index]}</span>
+          </span>
+          <span class="human-label">${humanWords[index]}</span>
+        `;
+
+        figure.addEventListener("pointerenter", () => renameFigure(figure));
+        figure.addEventListener("click", () => renameFigure(figure));
+        figureLayer.appendChild(figure);
+
+        const tick = document.createElement("span");
+        tick.className = "tick";
+        progressMark.appendChild(tick);
+      });
+    }
+
+    // Replace one harmful label with one humanizing word.
+    function renameFigure(figure) {
+      if (figure.classList.contains("renamed")) {
+        return;
+      }
+
+      const label = figure.querySelector(".harm-label");
+      const word = figure.dataset.humanWord;
+      const rect = label.getBoundingClientRect();
+      figure.classList.add("renamed");
+      figure.setAttribute("aria-label", `${word}. This person has been renamed.`);
+
+      scatterLabel(label.textContent, rect);
+      addRestoredWord(word, rect);
+      restoredCount += 1;
+      updatePoster();
+    }
+
+    // Break the old label into temporary redaction strips and letter fragments.
+    function scatterLabel(text, rect) {
+      for (let row = 0; row < 5; row += 1) {
+        const strip = document.createElement("span");
+        const side = row % 2 === 0 ? -1 : 1;
+        const width = rect.width * (0.55 + Math.random() * 0.45);
+
+        strip.className = "redaction-strip";
+        strip.style.setProperty("--start-x", `${rect.left + rect.width / 2}px`);
+        strip.style.setProperty("--start-y", `${rect.top + 5 + row * (rect.height / 5)}px`);
+        strip.style.setProperty("--strip-w", `${width}px`);
+        strip.style.setProperty("--strip-h", `${Math.max(3, rect.height / 7)}px`);
+        strip.style.setProperty("--dx", `${side * (48 + Math.random() * 90)}px`);
+        strip.style.setProperty("--dy", `${-38 + row * 10 + Math.random() * 38}px`);
+        strip.style.setProperty("--rot", `${side * (4 + Math.random() * 13)}deg`);
+        artwork.appendChild(strip);
+
+        window.setTimeout(() => strip.remove(), 820);
+      }
+
+      [...text].forEach((letter, index) => {
+        const shard = document.createElement("span");
+        const side = index % 2 === 0 ? -1 : 1;
+        const distance = 42 + Math.random() * 84;
+
+        shard.className = "shard";
+        shard.textContent = letter;
+        shard.style.setProperty("--start-x", `${rect.left + rect.width / 2}px`);
+        shard.style.setProperty("--start-y", `${rect.top + rect.height / 2}px`);
+        shard.style.setProperty("--dx", `${side * (distance + index * 5)}px`);
+        shard.style.setProperty("--dy", `${-54 + Math.random() * 118}px`);
+        shard.style.setProperty("--rot", `${side * (20 + Math.random() * 90)}deg`);
+        artwork.appendChild(shard);
+
+        window.setTimeout(() => shard.remove(), 850);
+      });
+    }
+
+    // Leave a quiet field of restored words around the crowd.
+    function addRestoredWord(word, rect) {
+      const restored = document.createElement("span");
+      restored.className = "restored-word";
+      restored.textContent = word;
+      restored.style.setProperty("--word-x", `${rect.left + rect.width / 2}px`);
+      restored.style.setProperty("--word-y", `${rect.top + rect.height / 2 - 74}px`);
+      restored.style.setProperty("--word-r", `${-8 + Math.random() * 16}deg`);
+      artwork.appendChild(restored);
+    }
+
+    // Reveal the protest statement in stages as more people are renamed.
+    function updatePoster() {
+      const progress = restoredCount / figures.length;
+      const thresholds = [0.22, 0.38, 0.54, 0.7];
+
+      finalLines.forEach((line, index) => {
+        const reveal = Math.max(0, Math.min(1, (progress - thresholds[index]) / 0.22));
+        line.style.setProperty("--reveal", reveal.toFixed(2));
+      });
+
+      [...progressMark.children].forEach((tick, index) => {
+        tick.classList.toggle("on", index < restoredCount);
+      });
+
+      artwork.classList.toggle("message-active", progress > 0.62);
+      artwork.classList.toggle("complete", restoredCount >= figures.length);
+    }
+
+    resetButton.addEventListener("click", () => {
+      document.querySelectorAll(".shard, .redaction-strip, .restored-word").forEach((node) => node.remove());
+      buildScene();
+    });
+
+    buildScene();
+  </script>
+</body>
+</html>
